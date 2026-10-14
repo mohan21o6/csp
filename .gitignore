@@ -1,0 +1,43 @@
+# Environments & Secrets
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Environment variable files (never commit real .env files)
+.env
+.env.local
+.env.production
+.env.development
+.env.staging
+# Keep .env.example files – they are safe placeholder templates
+!.env.example
+
+# Node
+node_modules/
+dist/
+.oxlintrc.json
+
+# Build & test artifacts
+coverage/
+*.log
+npm-debug.log*
+
+# Local Databases & Uploads
+*.db
+*.sqlite
+**/uploads/*.jpg
+**/uploads/*.jpeg
+**/uploads/*.png
+**/uploads/*.webp
+!**/uploads/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

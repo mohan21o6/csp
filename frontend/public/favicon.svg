@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <circle cx="24" cy="24" r="22" fill="#FAF3E0" stroke="#2D6A4F" stroke-width="2.5"/>
+  <!-- Water drop -->
+  <path d="M24 10C24 10 15 22 15 28C15 32.97 19.03 37 24 37C28.97 37 33 32.97 33 28C33 22 24 10 24 10Z" fill="#2D6A4F"/>
+  <!-- Leaf detail inside drop -->
+  <path d="M24 17C24 17 29 23 28 29C27 34 23 35 23 35C23 35 21 30 22 25C22.8 20.8 24 17 24 17Z" fill="#52B788"/>
+  <path d="M24 21C25 24 26 27 26 31" stroke="#FAF3E0" stroke-width="1.2" stroke-linecap="round"/>
+</svg>
