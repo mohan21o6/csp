@@ -1,4 +1,23 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api";
+// Base API configuration with production fallback and robust sanitization
+function resolveApiBaseUrl() {
+  const envUrl = import.meta.env.VITE_API_BASE_URL;
+  let url = envUrl;
+  if (!url || typeof url !== "string" || !url.trim()) {
+    // If in production build, fall back to the live Render backend URL
+    url = import.meta.env.PROD 
+      ? "https://stagnisafe-backend.onrender.com/api" 
+      : "http://localhost:8000/api";
+  }
+  // Trim whitespace and remove trailing slashes
+  url = url.trim().replace(/\/+$/, "");
+  // Ensure the URL always ends with /api
+  if (!url.endsWith("/api")) {
+    url += "/api";
+  }
+  return url;
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
 
 function getAuthHeader() {
   const token = localStorage.getItem("stagnisafe_token");
@@ -40,6 +59,16 @@ async function request(endpoint, options = {}) {
 }
 
 export const api = {
+  // Utility: Resolves absolute image URLs (so /api/uploads/... maps to Render host in production)
+  getImageUrl: (filePath) => {
+    if (!filePath) return "";
+    if (filePath.startsWith("http://") || filePath.startsWith("https://")) {
+      return filePath;
+    }
+    const cleanPath = filePath.startsWith("/") ? filePath : `/${filePath}`;
+    const backendHost = API_BASE_URL.replace(/\/api\/?$/, "");
+    return `${backendHost}${cleanPath}`;
+  },
   // Auth
   login: (credentials) => request("/auth/login", { method: "POST", body: JSON.stringify(credentials) }),
   register: (userData) => request("/auth/register", { method: "POST", body: JSON.stringify(userData) }),

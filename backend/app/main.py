@@ -33,13 +33,15 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS Middleware with configured origins
+# CORS Middleware with configured origins and Vercel preview domain regex
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS if settings.CORS_ORIGINS else ["*"],
+    allow_origins=settings.CORS_ORIGINS,
+    allow_origin_regex=r"^https://.*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["*"],
 )
 
 # Mount uploads directory for static file access

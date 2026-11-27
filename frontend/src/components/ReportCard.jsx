@@ -3,10 +3,11 @@ import { Link } from "react-router-dom";
 import { MapPin, Calendar, Clock, ArrowRight, Image as ImageIcon } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import PriorityBadge from "./PriorityBadge";
+import api from "../services/api";
 
 export default function ReportCard({ report }) {
   const thumbnail = report.images && report.images.length > 0 
-    ? report.images[0].file_path 
+    ? api.getImageUrl(report.images[0].file_path)
     : null;
 
   const formatDate = (dateStr) => {

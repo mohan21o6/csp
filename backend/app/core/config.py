@@ -27,20 +27,28 @@ class Settings:
         raw_db_url = raw_db_url.replace("postgres://", "postgresql://", 1)
     DATABASE_URL: str = raw_db_url
 
-    # CORS
+    # CORS: Explicitly allow production Vercel frontend, preview domains, and local development
+    DEFAULT_CORS_ORIGINS: List[str] = [
+        "https://stagnisafe.vercel.app",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000"
+    ]
     raw_cors = os.getenv("CORS_ORIGINS")
     if raw_cors:
         try:
-            CORS_ORIGINS: List[str] = json.loads(raw_cors)
+            parsed = json.loads(raw_cors)
         except Exception:
-            CORS_ORIGINS: List[str] = [orig.strip() for orig in raw_cors.split(",") if orig.strip()]
+            parsed = [orig.strip() for orig in raw_cors.split(",") if orig.strip()]
+        # Strip trailing slashes to ensure strict matching with HTTP Origin headers
+        cleaned = [o.rstrip("/") for o in parsed if o.rstrip("/")]
+        # Ensure production Vercel URL is always allowed even if custom CORS_ORIGINS is provided
+        if "https://stagnisafe.vercel.app" not in cleaned:
+            cleaned.append("https://stagnisafe.vercel.app")
+        CORS_ORIGINS: List[str] = cleaned
     else:
-        CORS_ORIGINS: List[str] = [
-            "http://localhost:5173",
-            "http://127.0.0.1:5173",
-            "http://localhost:3000",
-            "http://127.0.0.1:3000"
-        ]
+        CORS_ORIGINS: List[str] = DEFAULT_CORS_ORIGINS
 
     # Uploads
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "uploads")))

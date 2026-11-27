@@ -236,10 +236,10 @@ export default function ReportDetailPage() {
                 {evidencePhotos.map((photo, i) => (
                   <div
                     key={i}
-                    onClick={() => setSelectedImage(photo.file_path)}
+                    onClick={() => setSelectedImage(api.getImageUrl(photo.file_path))}
                     className="relative h-28 rounded-xl overflow-hidden border border-gray-200 cursor-pointer group hover:opacity-90 transition"
                   >
-                    <img src={photo.file_path} alt="Evidence" className="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
+                    <img src={api.getImageUrl(photo.file_path)} alt="Evidence" className="w-full h-full object-cover group-hover:scale-105 transition duration-200" />
                     <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
                       <span className="text-[10px] text-white font-bold bg-black/60 px-2 py-0.5 rounded">Enlarge</span>
                     </div>
@@ -280,10 +280,10 @@ export default function ReportDetailPage() {
                     {resolutionPhotos.map((photo, i) => (
                       <div
                         key={i}
-                        onClick={() => setSelectedImage(photo.file_path)}
+                        onClick={() => setSelectedImage(api.getImageUrl(photo.file_path))}
                         className="relative h-32 rounded-xl overflow-hidden border-2 border-[#2D6A4F] cursor-pointer"
                       >
-                        <img src={photo.file_path} alt="Resolution proof" className="w-full h-full object-cover" />
+                        <img src={api.getImageUrl(photo.file_path)} alt="Resolution proof" className="w-full h-full object-cover" />
                         <span className="absolute bottom-1 right-1 bg-[#2D6A4F] text-white text-[10px] font-bold px-2 py-0.5 rounded">
                           After Cleanup
                         </span>
