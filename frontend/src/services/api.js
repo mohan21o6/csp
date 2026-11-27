@@ -60,9 +60,15 @@ export const api = {
   getMyReports: () => request("/reports/mine"),
   submitReport: (formData) => request("/reports", { method: "POST", body: formData }),
   suggestPriority: (params) => {
-    const query = new URLSearchParams(params);
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== "") {
+        query.append(k, v);
+      }
+    });
     return request(`/reports/suggest-priority?${query.toString()}`, { method: "POST" });
   },
+  reopenReport: (reportId, data) => request(`/reports/${reportId}/reopen`, { method: "POST", body: JSON.stringify(data) }),
 
   // Admin Actions
   verifyReport: (reportId, data) => request(`/admin/reports/${reportId}/verify`, { method: "POST", body: JSON.stringify(data) }),
@@ -71,7 +77,6 @@ export const api = {
   resolveReport: (reportId, formData) => request(`/admin/reports/${reportId}/resolve`, { method: "POST", body: formData }),
   escalateReport: (reportId, data) => request(`/admin/reports/${reportId}/escalate`, { method: "POST", body: JSON.stringify(data) }),
   markDuplicate: (reportId, data) => request(`/admin/reports/${reportId}/duplicate`, { method: "POST", body: JSON.stringify(data) }),
-  reopenReport: (reportId, data) => request(`/admin/reports/${reportId}/reopen`, { method: "POST", body: JSON.stringify(data) }),
   getAuditLogs: () => request("/admin/audit-logs"),
   getExportCsvUrl: () => `${API_BASE_URL}/admin/reports/export-csv`,
 
@@ -85,6 +90,9 @@ export const api = {
 
   // Departments & Officers
   listDepartments: () => request("/departments"),
+  createDepartment: (data) => request("/departments", { method: "POST", body: JSON.stringify(data) }),
+  updateDepartment: (id, data) => request(`/departments/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  toggleDepartment: (id) => request(`/departments/${id}/toggle`, { method: "POST" }),
   listOfficers: () => request("/departments/officers"),
 
   // Notifications

@@ -14,7 +14,9 @@ import {
   User, 
   MessageSquare,
   Lock,
-  ChevronRight
+  ChevronRight,
+  RotateCcw,
+  X
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
@@ -31,21 +33,56 @@ export default function ReportDetailPage() {
   const [error, setError] = useState("");
   const [selectedImage, setSelectedImage] = useState(null);
 
-  useEffect(() => {
-    async function loadReport() {
-      setLoading(true);
-      setError("");
-      try {
-        const data = await api.getReport(id);
-        setReport(data);
-      } catch (err) {
-        setError(err.message || "Failed to load report details.");
-      } finally {
-        setLoading(false);
-      }
+  // Reopen Modal
+  const [reopenModalOpen, setReopenModalOpen] = useState(false);
+  const [reopenReason, setReopenReason] = useState("");
+  const [reopening, setReopening] = useState(false);
+  const [reopenError, setReopenError] = useState("");
+  const [reopenSuccess, setReopenSuccess] = useState("");
+
+  const loadReport = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await api.getReport(id);
+      setReport(data);
+    } catch (err) {
+      setError(err.message || "Failed to load report details.");
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
     loadReport();
   }, [id]);
+
+  const handleReopenSubmit = async (e) => {
+    e.preventDefault();
+    if (!reopenReason.trim()) {
+      setReopenError("Please describe why you are reopening this complaint.");
+      return;
+    }
+
+    setReopening(true);
+    setReopenError("");
+    setReopenSuccess("");
+
+    try {
+      await api.reopenReport(report.report_id, { reason: reopenReason.trim() });
+      setReopenSuccess("Complaint reopened successfully. Municipal officers have been alerted.");
+      setTimeout(() => {
+        setReopenModalOpen(false);
+        setReopenReason("");
+        setReopenSuccess("");
+        loadReport();
+      }, 1500);
+    } catch (err) {
+      setReopenError(err.message || "Failed to reopen complaint.");
+    } finally {
+      setReopening(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -74,8 +111,11 @@ export default function ReportDetailPage() {
   const evidencePhotos = report.images ? report.images.filter(img => img.image_category !== "resolution_proof") : [];
   const resolutionPhotos = report.images ? report.images.filter(img => img.image_category === "resolution_proof") : [];
 
+  const canReopen = (report.status === "Resolved" || report.status === "Rejected") && 
+    (isStaff || (user && report.reporter_id === user.id) || !report.reporter_id);
+
   return (
-    <div className="container-custom max-w-5xl py-8 sm:py-12 space-y-8">
+    <div className="container-custom py-8 sm:py-12 space-y-8">
       
       {/* Top Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -88,6 +128,16 @@ export default function ReportDetailPage() {
         </Link>
 
         <div className="flex items-center gap-2">
+          {canReopen && (
+            <button
+              onClick={() => setReopenModalOpen(true)}
+              className="btn-secondary text-xs py-1.5 px-3 border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reopen Complaint</span>
+            </button>
+          )}
+
           <button
             onClick={() => window.print()}
             className="btn-subtle text-xs py-1.5 px-3"
@@ -160,7 +210,7 @@ export default function ReportDetailPage() {
               {report.description}
             </p>
 
-            <div className="grid grid-cols-2 gap-3 pt-3 border-t border-gray-100 text-xs">
+            <div className="grid grid-cols-3 gap-3 pt-3 border-t border-gray-100 text-xs">
               <div>
                 <span className="text-gray-500 block text-[11px]">Water Depth:</span>
                 <strong className="text-gray-800">{report.estimated_water_depth || "Not specified"}</strong>
@@ -168,6 +218,10 @@ export default function ReportDetailPage() {
               <div>
                 <span className="text-gray-500 block text-[11px]">Standing Duration:</span>
                 <strong className="text-gray-800">{report.standing_duration_days || 1} days</strong>
+              </div>
+              <div>
+                <span className="text-gray-500 block text-[11px]">Population Density:</span>
+                <strong className="text-gray-800">{report.population_density || "Residential"}</strong>
               </div>
             </div>
           </div>
@@ -198,11 +252,22 @@ export default function ReportDetailPage() {
           {/* Resolution Proof (If resolved) */}
           {report.status === "Resolved" && (
             <div className="card bg-[#FAF3E0] p-6 rounded-2xl border-2 border-[#2D6A4F] space-y-3">
-              <div className="flex items-center gap-2 text-[#2D6A4F]">
-                <CheckCircle2 className="w-5 h-5" />
-                <h3 className="font-bold text-sm uppercase tracking-wider">
-                  Official Municipal Resolution Record
-                </h3>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-[#2D6A4F]">
+                  <CheckCircle2 className="w-5 h-5" />
+                  <h3 className="font-bold text-sm uppercase tracking-wider">
+                    Official Municipal Resolution Record
+                  </h3>
+                </div>
+                {canReopen && (
+                  <button
+                    onClick={() => setReopenModalOpen(true)}
+                    className="text-xs text-amber-700 hover:text-amber-900 font-bold underline flex items-center gap-1"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Issue Recurred? Reopen</span>
+                  </button>
+                )}
               </div>
               <p className="text-xs text-gray-800 leading-relaxed">
                 {report.resolution_notes || "Stagnant water cleared, drainage channel unclogged, and larvicidal treatment executed."}
@@ -332,6 +397,72 @@ export default function ReportDetailPage() {
         </div>
 
       </div>
+
+      {/* REOPEN COMPLAINT MODAL */}
+      {reopenModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E2D9C8] relative">
+            <button
+              onClick={() => setReopenModalOpen(false)}
+              className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-2 text-amber-700 mb-2">
+              <RotateCcw className="w-5 h-5" />
+              <h3 className="font-bold text-base font-['Poppins']">Reopen Complaint</h3>
+            </div>
+
+            <p className="text-xs text-gray-600 mb-4">
+              If stagnant water or mosquito breeding has recurred at this location ({report.locality}), submit details below to re-dispatch the municipal team.
+            </p>
+
+            {reopenError && (
+              <div className="p-3 mb-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200">
+                {reopenError}
+              </div>
+            )}
+
+            {reopenSuccess && (
+              <div className="p-3 mb-3 bg-green-50 text-green-800 text-xs rounded-lg border border-green-200 font-semibold">
+                {reopenSuccess}
+              </div>
+            )}
+
+            <form onSubmit={handleReopenSubmit} className="space-y-4">
+              <div className="form-group mb-0">
+                <label className="form-label text-xs">Reason for Reopening <span className="text-red-500">*</span></label>
+                <textarea
+                  rows={3}
+                  required
+                  value={reopenReason}
+                  onChange={(e) => setReopenReason(e.target.value)}
+                  placeholder="e.g. Water accumulated again following yesterday's rain; drain culvert remains choked..."
+                  className="form-textarea text-xs"
+                ></textarea>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setReopenModalOpen(false)}
+                  className="btn-subtle text-xs py-2 px-3"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={reopening}
+                  className="btn-primary text-xs py-2 px-4 bg-amber-700 hover:bg-amber-800 text-white"
+                >
+                  {reopening ? "Reopening..." : "Confirm Reopen"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Image Lightbox Modal */}
       {selectedImage && (

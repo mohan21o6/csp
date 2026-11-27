@@ -62,7 +62,7 @@ class Report(Base):
     district = Column(String(100), default="Krishna", nullable=False, index=True)
     municipality = Column(String(150), default="Vijayawada Municipal Corporation", nullable=False, index=True)
     ward = Column(String(120), nullable=False, index=True)
-    locality = Column(String(200), nullable=False)
+    locality = Column(String(200), nullable=False, index=True)
     landmark = Column(String(200), nullable=True)
     
     latitude = Column(Float, nullable=False)
@@ -76,12 +76,13 @@ class Report(Base):
     near_sensitive_location = Column(Boolean, default=False)
     estimated_water_depth = Column(String(50), nullable=True)
     standing_duration_days = Column(Integer, default=1)
+    population_density = Column(String(50), nullable=True) # High, Medium, Low
     
     assigned_department_id = Column(Integer, ForeignKey("departments.id"), nullable=True)
     assigned_officer_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     assigned_officer_name = Column(String(120), nullable=True)
     
-    sla_due_date = Column(DateTime, nullable=True)
+    sla_due_date = Column(DateTime, nullable=True, index=True)
     resolution_timestamp = Column(DateTime, nullable=True)
     resolution_notes = Column(Text, nullable=True)
     duplicate_of_id = Column(String(50), nullable=True)

@@ -12,7 +12,9 @@ import {
   Share2, 
   ArrowRight,
   ShieldAlert,
-  Sparkles
+  Sparkles,
+  ChevronDown,
+  ChevronUp
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -44,6 +46,12 @@ const CATEGORIES = [
   "Other Sanitation Issue"
 ];
 
+const POPULATION_DENSITIES = [
+  "High (Market / Slum / Commercial / Transit Zone)",
+  "Medium (Dense Residential Neighborhood)",
+  "Low (Open Land / Periphery / Rural)"
+];
+
 export default function ReportPage() {
   const { t, currentLang } = useLanguage();
   const { user } = useAuth();
@@ -68,8 +76,10 @@ export default function ReportPage() {
   const [standingDays, setStandingDays] = useState(2);
   const [waterDepth, setWaterDepth] = useState("Around ankle deep (3-6 inches)");
   const [nearSensitive, setNearSensitive] = useState(false);
+  const [populationDensity, setPopulationDensity] = useState("Medium (Dense Residential Neighborhood)");
   const [priority, setPriority] = useState("Medium");
   const [suggestedPriorityInfo, setSuggestedPriorityInfo] = useState(null);
+  const [showPriorityDetails, setShowPriorityDetails] = useState(false);
 
   // Reporter & Privacy
   const [anonymous, setAnonymous] = useState(false);
@@ -94,7 +104,10 @@ export default function ReportPage() {
           category,
           duration_days: standingDays,
           near_sensitive: nearSensitive,
-          water_depth: waterDepth
+          water_depth: waterDepth,
+          population_density: populationDensity,
+          ward: ward || undefined,
+          locality: locality || undefined
         });
         setSuggestedPriorityInfo(res);
         if (res.suggested_priority) {
@@ -104,8 +117,9 @@ export default function ReportPage() {
         console.warn("Priority calculation error:", err);
       }
     }
-    fetchSuggestion();
-  }, [category, standingDays, nearSensitive, waterDepth]);
+    const timer = setTimeout(fetchSuggestion, 200);
+    return () => clearTimeout(timer);
+  }, [category, standingDays, nearSensitive, waterDepth, populationDensity, ward, locality]);
 
   // Handle Photo Selection
   const handlePhotoUpload = (e) => {
@@ -142,7 +156,7 @@ export default function ReportPage() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const { latitude, longitude } = pos.coords;
-        setCoordinates({ lat: latitude, lng: longitude });
+        setCoordinates({ lat: Number(latitude.toFixed(5)), lng: Number(longitude.toFixed(5)) });
         setGeoLocating(false);
       },
       (err) => {
@@ -192,10 +206,10 @@ export default function ReportPage() {
     try {
       const formData = new FormData();
       formData.append("issue_category", category);
-      formData.append("description", description);
+      formData.append("description", description.trim());
       formData.append("ward", ward);
-      formData.append("locality", locality);
-      formData.append("landmark", landmark);
+      formData.append("locality", locality.trim());
+      formData.append("landmark", landmark.trim());
       formData.append("latitude", coordinates.lat);
       formData.append("longitude", coordinates.lng);
       formData.append("state", state);
@@ -209,6 +223,7 @@ export default function ReportPage() {
       formData.append("near_sensitive_location", nearSensitive ? "true" : "false");
       formData.append("estimated_water_depth", waterDepth);
       formData.append("standing_duration_days", standingDays);
+      formData.append("population_density", populationDensity);
 
       photos.forEach((photo) => {
         formData.append("photos", photo);
@@ -285,7 +300,7 @@ export default function ReportPage() {
             </div>
             <div className="flex justify-between">
               <span className="text-gray-500">SLA Response Window:</span>
-              <span className="text-[#2D6A4F] font-bold">Within 48 Hours</span>
+              <span className="text-[#2D6A4F] font-bold">Within 24 to 48 Hours</span>
             </div>
           </div>
 
@@ -331,7 +346,7 @@ export default function ReportPage() {
   }
 
   return (
-    <div className="container-custom max-w-4xl py-8 sm:py-12">
+    <div className="container-custom py-8 sm:py-12">
       
       {/* Page Header */}
       <div className="mb-8">
@@ -546,7 +561,7 @@ export default function ReportPage() {
 
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             
             <div className="form-group">
               <label className="form-label text-xs">
@@ -561,6 +576,21 @@ export default function ReportPage() {
                 <option value="Around ankle deep (3-6 inches)">Around ankle deep (3-6 inches)</option>
                 <option value="Knee deep waterlogging (1-2 feet)">Knee deep waterlogging (1-2 feet)</option>
                 <option value="Over waist deep (> 3 feet pit)">Over waist deep (&gt; 3 feet pit / excavation)</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label text-xs">
+                Population Density & Exposure
+              </label>
+              <select
+                value={populationDensity}
+                onChange={(e) => setPopulationDensity(e.target.value)}
+                className="form-select text-xs"
+              >
+                {POPULATION_DENSITIES.map(d => (
+                  <option key={d} value={d}>{d}</option>
+                ))}
               </select>
             </div>
 
@@ -604,18 +634,50 @@ export default function ReportPage() {
 
           {/* Smart Priority Engine Calculation Card */}
           {suggestedPriorityInfo && (
-            <div className="p-3.5 bg-white rounded-xl border border-gray-200 text-xs flex items-center justify-between gap-3 shadow-inner">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#2D6A4F]" />
-                <div>
-                  <span className="font-semibold text-gray-800">Smart Priority Recommendation: </span>
-                  <span className="font-bold text-[#2D6A4F]">{suggestedPriorityInfo.suggested_priority}</span>
-                  <p className="text-[11px] text-gray-500 mt-0.5">{suggestedPriorityInfo.rationale}</p>
+            <div className="p-4 bg-white rounded-xl border border-gray-200 text-xs space-y-2 shadow-inner">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#2D6A4F] shrink-0" />
+                  <div>
+                    <span className="font-semibold text-gray-800">Deterministic Priority Assessment: </span>
+                    <span className="font-bold text-[#2D6A4F] text-sm">{suggestedPriorityInfo.suggested_priority}</span>
+                    <p className="text-[11px] text-gray-500 mt-0.5">{suggestedPriorityInfo.rationale}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[10px] bg-gray-100 text-gray-700 px-2.5 py-1 rounded-md font-mono font-bold">
+                    Risk Score: {suggestedPriorityInfo.score}/{suggestedPriorityInfo.max_possible_score || 24}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPriorityDetails(!showPriorityDetails)}
+                    className="p-1 hover:bg-gray-100 rounded text-gray-500"
+                    title="View itemized score breakdown"
+                  >
+                    {showPriorityDetails ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
-              <span className="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded font-mono">
-                Risk Score: {suggestedPriorityInfo.score}/10
-              </span>
+
+              {/* Itemized Score Breakdown */}
+              {showPriorityDetails && suggestedPriorityInfo.breakdown && (
+                <div className="pt-2 border-t border-gray-100 space-y-1.5 animate-fade-in">
+                  <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                    Transparent Factor Breakdown:
+                  </span>
+                  {suggestedPriorityInfo.breakdown.map((item, idx) => (
+                    <div key={idx} className="flex items-center justify-between py-0.5 text-[11px]">
+                      <span className="text-gray-700">
+                        <strong>{item.factor}:</strong> {item.value} ({item.detail})
+                      </span>
+                      <span className="font-mono font-bold text-[#2D6A4F]">+{item.points} pts</span>
+                    </div>
+                  ))}
+                  <div className="text-[10px] text-gray-400 pt-1 italic">
+                    Methodology: {suggestedPriorityInfo.methodology}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -655,7 +717,7 @@ export default function ReportPage() {
           <label className="border-2 border-dashed border-[#2D6A4F]/40 hover:border-[#2D6A4F] rounded-xl p-8 flex flex-col items-center justify-center cursor-pointer bg-[#FAF3E0]/40 hover:bg-[#FAF3E0] transition text-center">
             <Upload className="w-8 h-8 text-[#2D6A4F] mb-2" />
             <span className="text-xs font-bold text-[#2D6A4F]">{t("lblPhotos")}</span>
-            <span className="text-[11px] text-gray-500 mt-1">Click to browse or drag and drop image files</span>
+            <span className="text-[11px] text-gray-500 mt-1">Click to browse or drag and drop image files (Max 5 photos, 10MB each)</span>
             <input
               type="file"
               multiple

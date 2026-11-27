@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
-from typing import Optional, List, Any
+from typing import Optional, List, Any, Dict
 from datetime import datetime
 
 # --- User Schemas ---
@@ -80,6 +80,7 @@ class ReportCreate(BaseModel):
     near_sensitive_location: Optional[bool] = False
     estimated_water_depth: Optional[str] = None
     standing_duration_days: Optional[int] = 1
+    population_density: Optional[str] = "Medium (Dense Residential)"
 
 class ReportOut(BaseModel):
     id: int
@@ -101,6 +102,7 @@ class ReportOut(BaseModel):
     near_sensitive_location: bool
     estimated_water_depth: Optional[str] = None
     standing_duration_days: Optional[int] = None
+    population_density: Optional[str] = None
     assigned_department_id: Optional[int] = None
     assigned_officer_id: Optional[int] = None
     assigned_officer_name: Optional[str] = None
@@ -117,6 +119,9 @@ class ReportOut(BaseModel):
 
 class ReportDetailOut(ReportOut):
     timeline_events: List[ReportTimelineOut] = []
+
+class ReopenReportRequest(BaseModel):
+    reason: str = Field(..., min_length=5, description="Explanation why the report is being reopened")
 
 
 # --- Admin Actions ---
@@ -183,6 +188,21 @@ class HotspotItem(BaseModel):
 
 
 # --- Department & Notifications ---
+class DepartmentCreate(BaseModel):
+    name: str = Field(..., min_length=3)
+    municipality: str = Field(..., min_length=3)
+    description: Optional[str] = None
+    contact_email: Optional[EmailStr] = None
+    contact_phone: Optional[str] = None
+
+class DepartmentUpdate(BaseModel):
+    name: Optional[str] = None
+    municipality: Optional[str] = None
+    description: Optional[str] = None
+    contact_email: Optional[EmailStr] = None
+    contact_phone: Optional[str] = None
+    active: Optional[bool] = None
+
 class DepartmentOut(BaseModel):
     id: int
     name: str

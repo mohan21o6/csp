@@ -1,4 +1,22 @@
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: stagnisafe-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-stagnisafe_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stagnisafe_secure_password_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-stagnisafe_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-stagnisafe_user} -d ${POSTGRES_DB:-stagnisafe_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
   backend:
     build:
       context: ./backend
@@ -6,14 +24,23 @@ services:
     container_name: stagnisafe-backend
     ports:
       - "8000:8000"
+    env_file:
+      - .env
     environment:
-      - DATABASE_URL=sqlite:///./stagni_safe.db
-      - SECRET_KEY=stagni-safe-production-secure-jwt-key-replace-in-real-prod
-      - ACCESS_TOKEN_EXPIRE_MINUTES=1440
-      - CORS_ORIGINS=["http://localhost:5173", "http://127.0.0.1:5173"]
+      - ENVIRONMENT=production
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-stagnisafe_user}:${POSTGRES_PASSWORD:-stagnisafe_secure_password_2026}@db:5432/${POSTGRES_DB:-stagnisafe_db}
+      - CORS_ORIGINS=["http://localhost", "http://localhost:80", "http://localhost:5173", "http://127.0.0.1:5173"]
     volumes:
       - backend-uploads:/app/uploads
-      - backend-data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
     restart: unless-stopped
 
   frontend:
@@ -22,11 +49,12 @@ services:
       dockerfile: Dockerfile
     container_name: stagnisafe-frontend
     ports:
-      - "5173:80"
+      - "80:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
+  postgres-data:
   backend-uploads:
-  backend-data:

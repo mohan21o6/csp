@@ -21,7 +21,10 @@ import {
   TrendingUp, 
   Server,
   Flame,
-  ArrowUpRight
+  ArrowUpRight,
+  Building,
+  RotateCcw,
+  Plus
 } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useAuth } from "../context/AuthContext";
@@ -34,7 +37,7 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
   const { user, isStaff, isWardOfficer, isDistrictCollector } = useAuth();
 
   // Active View Tab
-  const [activeTab, setActiveTab] = useState("overview"); // "overview", "reports", "hotspots", "integrations"
+  const [activeTab, setActiveTab] = useState("overview"); // "overview", "reports", "hotspots", "departments", "integrations"
   
   // Stats State
   const [overview, setOverview] = useState({
@@ -58,13 +61,21 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
   const [tableWard, setTableWard] = useState("All");
   const [tableLoading, setTableLoading] = useState(false);
 
-  // Departments & Officers for Assignment
+  // Departments & Officers for Assignment & Management
   const [departments, setDepartments] = useState([]);
   const [officers, setOfficers] = useState([]);
+  const [showAddDeptModal, setShowAddDeptModal] = useState(false);
+  const [newDeptName, setNewDeptName] = useState("");
+  const [newDeptMunicipality, setNewDeptMunicipality] = useState("Vijayawada Municipal Corporation");
+  const [newDeptDesc, setNewDeptDesc] = useState("");
+  const [newDeptEmail, setNewDeptEmail] = useState("");
+  const [newDeptPhone, setNewDeptPhone] = useState("");
+  const [deptSubmitting, setDeptSubmitting] = useState(false);
+  const [deptMessage, setDeptMessage] = useState("");
 
   // Selected Report for Officer Action Modal
   const [selectedReport, setSelectedReport] = useState(null);
-  const [modalMode, setModalMode] = useState(null); // "verify", "assign", "status", "resolve", "escalate", "duplicate"
+  const [modalMode, setModalMode] = useState(null); // "verify", "assign", "status", "resolve", "escalate", "duplicate", "reopen"
   
   // Action Form Inputs
   const [actionPriority, setActionPriority] = useState("High");
@@ -77,6 +88,7 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
   const [actionResolutionPhoto, setActionResolutionPhoto] = useState(null);
   const [actionEscalateReason, setActionEscalateReason] = useState("");
   const [actionDuplicateOfId, setActionDuplicateOfId] = useState("");
+  const [actionReopenReason, setActionReopenReason] = useState("");
   const [actionSubmitting, setActionSubmitting] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
 
@@ -168,6 +180,10 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
           parent_report_id: actionDuplicateOfId,
           reason: actionInternalNote || "Merged into existing open civic report."
         });
+      } else if (modalMode === "reopen") {
+        await api.reopenReport(selectedReport.report_id, {
+          reason: actionReopenReason || "Reopened by municipal officer for additional intervention."
+        });
       }
 
       setModalMode(null);
@@ -196,6 +212,43 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
       alert(res.message);
       const itg = await api.listIntegrations();
       setIntegrations(itg);
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const handleCreateDepartment = async (e) => {
+    e.preventDefault();
+    if (!newDeptName.trim()) return;
+    setDeptSubmitting(true);
+    setDeptMessage("");
+    try {
+      await api.createDepartment({
+        name: newDeptName.trim(),
+        municipality: newDeptMunicipality,
+        description: newDeptDesc.trim() || undefined,
+        contact_email: newDeptEmail.trim() || undefined,
+        contact_phone: newDeptPhone.trim() || undefined
+      });
+      setShowAddDeptModal(false);
+      setNewDeptName("");
+      setNewDeptDesc("");
+      setNewDeptEmail("");
+      setNewDeptPhone("");
+      const depts = await api.listDepartments();
+      setDepartments(depts);
+    } catch (err) {
+      setDeptMessage(err.message || "Failed to create department.");
+    } finally {
+      setDeptSubmitting(false);
+    }
+  };
+
+  const handleToggleDept = async (id) => {
+    try {
+      await api.toggleDepartment(id);
+      const depts = await api.listDepartments();
+      setDepartments(depts);
     } catch (err) {
       alert(err.message);
     }
@@ -254,7 +307,7 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
         </div>
       </div>
 
-      {/* OVERVIEW STAT CARDS (Calculated from DB) */}
+      {/* OVERVIEW STAT CARDS (Calculated strictly from DB) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
         
         {/* Total */}
@@ -309,7 +362,7 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
           <div className="text-2xl font-extrabold text-red-600 font-['Poppins'] mt-1">
             {overview.overdue_reports || 0}
           </div>
-          <div className="text-[10px] text-gray-400 mt-1">Exceeded 48h SLA</div>
+          <div className="text-[10px] text-gray-400 mt-1">Exceeded SLA window</div>
         </div>
 
         {/* Critical */}
@@ -361,6 +414,18 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
         >
           <Flame className="w-4 h-4 text-orange-500" />
           <span>{t("tabHotspots")}</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("departments")}
+          className={`px-4 py-2.5 text-xs font-bold rounded-t-lg transition flex items-center gap-2 whitespace-nowrap ${
+            activeTab === "departments"
+              ? "bg-white text-[#2D6A4F] border-t-2 border-[#2D6A4F] border-x border-[#E2D9C8]"
+              : "text-gray-600 hover:text-gray-900"
+          }`}
+        >
+          <Building className="w-4 h-4" />
+          <span>Departments & Officers ({departments.length})</span>
         </button>
 
         <button
@@ -458,7 +523,7 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
                 <span>District Rapid Response Directive</span>
               </div>
               <h4 className="text-lg font-bold font-['Poppins']">
-                Dengue & Vector Control Pre-Monsoon Cleanliness Drive
+                Dengue & Vector Control Cleanliness Drive
               </h4>
               <p className="text-xs text-white/80 max-w-2xl">
                 Ward officers are instructed to ensure anti-larvicidal spraying within 24 hours for all construction sites and open basements with standing water.
@@ -628,6 +693,19 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
                               Resolve
                             </button>
 
+                            {r.status === "Resolved" && (
+                              <button
+                                onClick={() => {
+                                  setSelectedReport(r);
+                                  setModalMode("reopen");
+                                }}
+                                className="px-2 py-1 text-[11px] font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 rounded border border-amber-300"
+                                title="Reopen Report"
+                              >
+                                Reopen
+                              </button>
+                            )}
+
                             <button
                               onClick={() => {
                                 setSelectedReport(r);
@@ -694,7 +772,118 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
         </div>
       )}
 
-      {/* TAB 4: GOV INTEGRATIONS & LOGS */}
+      {/* TAB 4: DEPARTMENTS & OFFICERS MANAGEMENT */}
+      {activeTab === "departments" && (
+        <div className="space-y-6">
+          
+          {/* Departments Header & Add Button */}
+          <div className="card bg-white p-6 rounded-2xl border border-[#E2D9C8] space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-100 pb-4">
+              <div>
+                <h3 className="font-bold text-base text-gray-900 flex items-center gap-2">
+                  <Building className="w-5 h-5 text-[#2D6A4F]" />
+                  <span>Municipal Departments & Rapid Response Teams</span>
+                </h3>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Designated municipal wings for de-watering, vector bio-larviciding, and stormwater desilting.
+                </p>
+              </div>
+
+              {isStaff && (
+                <button
+                  onClick={() => setShowAddDeptModal(true)}
+                  className="btn-primary text-xs py-2 px-3.5 self-start sm:self-auto flex items-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Department</span>
+                </button>
+              )}
+            </div>
+
+            {/* Departments Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {departments.map((dept) => (
+                <div
+                  key={dept.id}
+                  className={`p-4 rounded-xl border text-xs space-y-2 transition ${
+                    dept.active ? "bg-white border-gray-200" : "bg-gray-50 border-gray-200 opacity-70"
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-sm text-gray-900">{dept.name}</span>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                      dept.active ? "bg-green-100 text-green-800" : "bg-gray-200 text-gray-700"
+                    }`}>
+                      {dept.active ? "Active" : "Inactive"}
+                    </span>
+                  </div>
+
+                  <p className="text-gray-600 line-clamp-2">{dept.description || "Municipal operational wing"}</p>
+
+                  <div className="pt-2 border-t border-gray-100 flex flex-col gap-1 text-[11px] text-gray-500">
+                    <div>🏛️ {dept.municipality}</div>
+                    {dept.contact_email && <div>✉️ {dept.contact_email}</div>}
+                    {dept.contact_phone && <div>📞 {dept.contact_phone}</div>}
+                  </div>
+
+                  {isStaff && (
+                    <div className="pt-2 flex justify-end">
+                      <button
+                        onClick={() => handleToggleDept(dept.id)}
+                        className="btn-subtle text-[11px] py-1 px-2.5"
+                      >
+                        {dept.active ? "Deactivate" : "Activate"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Officers Table */}
+          <div className="card bg-white p-6 rounded-2xl border border-[#E2D9C8] space-y-4">
+            <h3 className="font-bold text-base text-gray-900 flex items-center gap-2 border-b border-gray-100 pb-3">
+              <UserPlus className="w-5 h-5 text-[#2D6A4F]" />
+              <span>Registered Field Officers & Sanitary Inspectors</span>
+            </h3>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#FAF3E0] text-gray-700 border-b border-[#E2D9C8] font-bold">
+                  <tr>
+                    <th className="py-2.5 px-3">Officer Name</th>
+                    <th className="py-2.5 px-3">Designation / Role</th>
+                    <th className="py-2.5 px-3">Assigned Ward</th>
+                    <th className="py-2.5 px-3">Contact Email</th>
+                    <th className="py-2.5 px-3">Phone</th>
+                    <th className="py-2.5 px-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {officers.map((off) => (
+                    <tr key={off.id} className="hover:bg-gray-50">
+                      <td className="py-2.5 px-3 font-semibold text-gray-900">{off.full_name}</td>
+                      <td className="py-2.5 px-3 capitalize text-gray-700">{off.role?.replace("_", " ")}</td>
+                      <td className="py-2.5 px-3 text-[#2D6A4F] font-medium">{off.assigned_ward || "All Jurisdiction"}</td>
+                      <td className="py-2.5 px-3 text-gray-600 font-mono text-[11px]">{off.email || "—"}</td>
+                      <td className="py-2.5 px-3 text-gray-600 font-mono text-[11px]">{off.phone || "—"}</td>
+                      <td className="py-2.5 px-3">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-800 uppercase">
+                          {off.account_status || "Active"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      )}
+
+      {/* TAB 5: GOV INTEGRATIONS & LOGS */}
       {activeTab === "integrations" && (
         <div className="card bg-white p-6 rounded-2xl border border-[#E2D9C8] space-y-6">
           <div className="border-b border-gray-100 pb-3">
@@ -747,6 +936,105 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* CREATE DEPARTMENT MODAL */}
+      {showAddDeptModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-[#E2D9C8] relative">
+            <button
+              onClick={() => setShowAddDeptModal(false)}
+              className="absolute top-4 right-4 p-1.5 text-gray-400 hover:text-gray-700 rounded-full hover:bg-gray-100"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="text-base font-bold text-gray-900 mb-1">Create Municipal Department</h3>
+            <p className="text-xs text-gray-500 mb-4">Add a new operational department or rapid response team</p>
+
+            {deptMessage && (
+              <div className="p-3 mb-3 bg-red-50 text-red-700 text-xs rounded-lg border border-red-200">
+                {deptMessage}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateDepartment} className="space-y-3.5 text-xs">
+              <div className="form-group mb-0">
+                <label className="form-label text-xs">Department Name <span className="text-red-500">*</span></label>
+                <input
+                  type="text"
+                  required
+                  value={newDeptName}
+                  onChange={(e) => setNewDeptName(e.target.value)}
+                  placeholder="e.g. Desilting & Culvert Maintenance Wing"
+                  className="form-input text-xs"
+                />
+              </div>
+
+              <div className="form-group mb-0">
+                <label className="form-label text-xs">Municipality <span className="text-red-500">*</span></label>
+                <input
+                  type="text"
+                  required
+                  value={newDeptMunicipality}
+                  onChange={(e) => setNewDeptMunicipality(e.target.value)}
+                  className="form-input text-xs"
+                />
+              </div>
+
+              <div className="form-group mb-0">
+                <label className="form-label text-xs">Description</label>
+                <textarea
+                  rows={2}
+                  value={newDeptDesc}
+                  onChange={(e) => setNewDeptDesc(e.target.value)}
+                  placeholder="Operations scope and machinery..."
+                  className="form-textarea text-xs"
+                ></textarea>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="form-group mb-0">
+                  <label className="form-label text-xs">Contact Email</label>
+                  <input
+                    type="email"
+                    value={newDeptEmail}
+                    onChange={(e) => setNewDeptEmail(e.target.value)}
+                    placeholder="dept@vmc.ap.gov.in"
+                    className="form-input text-xs"
+                  />
+                </div>
+                <div className="form-group mb-0">
+                  <label className="form-label text-xs">Contact Phone</label>
+                  <input
+                    type="text"
+                    value={newDeptPhone}
+                    onChange={(e) => setNewDeptPhone(e.target.value)}
+                    placeholder="+91 866 ..."
+                    className="form-input text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddDeptModal(false)}
+                  className="btn-subtle text-xs py-2 px-3"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={deptSubmitting}
+                  className="btn-primary text-xs py-2 px-4"
+                >
+                  {deptSubmitting ? "Creating..." : "Save Department"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -865,6 +1153,21 @@ export default function AdminDashboardPage({ onOpenAuthModal }) {
                     />
                   </div>
                 </>
+              )}
+
+              {/* REOPEN MODE */}
+              {modalMode === "reopen" && (
+                <div className="form-group mb-0">
+                  <label className="form-label text-xs">Reason for Reopening Report <span className="text-red-500">*</span></label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={actionReopenReason}
+                    onChange={(e) => setActionReopenReason(e.target.value)}
+                    placeholder="e.g. Water accumulation recurred following heavy rainfall. Additional desilting required."
+                    className="form-textarea text-xs"
+                  ></textarea>
+                </div>
               )}
 
               {/* ESCALATE MODE */}

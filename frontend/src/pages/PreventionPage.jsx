@@ -4,23 +4,23 @@ import { ShieldCheck, AlertTriangle, Droplets, CheckCircle, PhoneCall, Info } fr
 
 export default function PreventionPage() {
   return (
-    <div className="container-custom max-w-4xl py-8 sm:py-12 space-y-10">
+    <div className="container-custom py-8 sm:py-12 space-y-10">
       
       {/* Header */}
       <div>
         <span className="text-xs font-bold text-[#2D6A4F] uppercase tracking-wider bg-[#2D6A4F]/10 px-3 py-1 rounded-full">
           Public Health & Vector Control Guide
         </span>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1B4332] font-['Poppins'] mt-3">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#1B4332] font-['Poppins'] mt-3">
           Mosquito Breeding & Water Stagnation Prevention
         </h1>
-        <p className="text-sm text-gray-600 mt-2 max-w-2xl leading-relaxed">
+        <p className="text-sm sm:text-base text-gray-600 mt-2 max-w-3xl leading-relaxed">
           Comprehensive civic guidelines to eliminate standing water hazards and protect neighborhoods from Dengue, Malaria, and Chikungunya.
         </p>
       </div>
 
       {/* 4 Pillars of Prevention */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         
         {/* Pillar 1 */}
         <div className="card bg-white p-6 rounded-2xl border border-[#E2D9C8] space-y-3">
@@ -99,8 +99,8 @@ export default function PreventionPage() {
             Don't let it become a mosquito breeding hotspot. Take a photo and pinpoint the location on StagniSafe.
           </p>
         </div>
-        <Link to="/report" className="btn-secondary bg-[#FAF3E0] text-[#1B4332] text-xs font-bold py-3 px-6 shrink-0 hover:bg-white border-0">
-          Report Stagnant Water Now &rarr;
+        <Link to="/report" className="btn-cream-green text-xs py-3 px-6 shrink-0">
+          Report Stagnant Water Now →
         </Link>
       </div>
 

@@ -1,8 +1,10 @@
 import os
+import time
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 
 from app.core.config import settings
 from app.core.database import engine, Base, SessionLocal
@@ -31,10 +33,10 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS Middleware
+# CORS Middleware with configured origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # Allow local dev origins
+    allow_origins=settings.CORS_ORIGINS if settings.CORS_ORIGINS else ["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -55,10 +57,23 @@ app.include_router(integrations.router, prefix=settings.API_V1_STR)
 
 @app.get("/api/health")
 @app.get("/health")
-def health_check():
+def health_check(response: Response):
+    db_status = "connected"
+    start_time = time.time()
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+    except Exception as e:
+        db_status = f"error: {str(e)}"
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+
+    latency_ms = round((time.time() - start_time) * 1000, 2)
+
     return {
-        "status": "healthy",
+        "status": "healthy" if db_status == "connected" else "degraded",
         "service": "StagniSafe Backend API",
-        "database": "connected",
-        "version": "1.0.0"
+        "database": db_status,
+        "database_latency_ms": latency_ms,
+        "version": "1.0.0",
+        "environment": settings.ENVIRONMENT
     }

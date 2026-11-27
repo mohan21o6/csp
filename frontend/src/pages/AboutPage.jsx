@@ -4,7 +4,7 @@ import { ShieldCheck, Droplet, Users, HeartHandshake, CheckCircle2 } from "lucid
 
 export default function AboutPage() {
   return (
-    <div className="container-custom max-w-4xl py-8 sm:py-12 space-y-10">
+    <div className="container-custom py-8 sm:py-12 space-y-10">
       
       {/* Header */}
       <div>
@@ -12,10 +12,10 @@ export default function AboutPage() {
           <Droplet className="w-4 h-4" />
           <span>About the Civic Initiative</span>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#1B4332] font-['Poppins']">
+        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#1B4332] font-['Poppins']">
           About StagniSafe
         </h1>
-        <p className="text-sm text-gray-600 mt-2 max-w-2xl leading-relaxed">
+        <p className="text-sm sm:text-base text-gray-600 mt-2 max-w-3xl leading-relaxed">
           Clean Communities • Healthy Tomorrow — A collaborative civic technology platform built to eliminate stagnant water hazards across neighborhoods.
         </p>
       </div>

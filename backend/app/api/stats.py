@@ -19,11 +19,24 @@ def get_overview_statistics(db: Session = Depends(get_db)):
     resolved = db.query(Report).filter(Report.status == "Resolved").count()
     
     # Overdue: sla_due_date < now and status not in ("Resolved", "Duplicate", "Rejected")
-    overdue = db.query(Report).filter(
-        Report.sla_due_date != None,
-        Report.sla_due_date < now,
+    # Query reports and evaluate SLA
+    active_reports = db.query(Report).filter(
+        Report.sla_due_date.isnot(None),
         ~Report.status.in_(["Resolved", "Duplicate", "Rejected"])
-    ).count()
+    ).all()
+
+    overdue_count = 0
+    now_ts = now.timestamp()
+    for r in active_reports:
+        if r.sla_due_date:
+            due_dt = r.sla_due_date
+            # Ensure timezone comparison
+            if due_dt.tzinfo is None:
+                due_ts = due_dt.replace(tzinfo=timezone.utc).timestamp()
+            else:
+                due_ts = due_dt.timestamp()
+            if due_ts < now_ts:
+                overdue_count += 1
     
     critical = db.query(Report).filter(Report.priority.in_(["High", "Critical"])).count()
     wards_count = db.query(func.count(func.distinct(Report.ward))).scalar() or 0
@@ -34,7 +47,7 @@ def get_overview_statistics(db: Session = Depends(get_db)):
         "under_review_reports": under_review,
         "in_progress_reports": in_progress,
         "resolved_reports": resolved,
-        "overdue_reports": overdue,
+        "overdue_reports": overdue_count,
         "critical_reports": critical,
         "wards_monitored": max(wards_count, 1 if total > 0 else 0)
     }
@@ -103,8 +116,8 @@ def get_recurring_hotspots(db: Session = Depends(get_db)):
         hotspots.append({
             "locality": loc,
             "ward": ward,
-            "latitude": round(lat, 5) if lat else 17.3850,
-            "longitude": round(lon, 5) if lon else 78.4867,
+            "latitude": round(lat, 5) if lat else 16.54658,
+            "longitude": round(lon, 5) if lon else 81.48541,
             "total_incidents": count,
             "risk_level": risk
         })

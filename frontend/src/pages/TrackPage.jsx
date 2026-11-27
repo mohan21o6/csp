@@ -8,7 +8,8 @@ import {
   Map as MapIcon, 
   AlertCircle,
   Calendar,
-  Layers
+  Layers,
+  Flame
 } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext";
 import api from "../services/api";
@@ -55,6 +56,7 @@ export default function TrackPage() {
   const { t } = useLanguage();
 
   const [reports, setReports] = useState([]);
+  const [hotspots, setHotspots] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -75,16 +77,20 @@ export default function TrackPage() {
       setLoading(true);
       setError("");
       try {
-        const res = await api.listReports({
-          q: searchTerm.trim() || undefined,
-          category: category !== "All" ? category : undefined,
-          status: status !== "All" ? status : undefined,
-          priority: priority !== "All" ? priority : undefined,
-          ward: ward !== "All" ? ward : undefined,
-          limit: 100
-        });
+        const [res, hts] = await Promise.all([
+          api.listReports({
+            q: searchTerm.trim() || undefined,
+            category: category !== "All" ? category : undefined,
+            status: status !== "All" ? status : undefined,
+            priority: priority !== "All" ? priority : undefined,
+            ward: ward !== "All" ? ward : undefined,
+            limit: 100
+          }),
+          api.getHotspots().catch(() => [])
+        ]);
         setReports(res.reports || []);
         setTotal(res.total || 0);
+        setHotspots(hts || []);
       } catch (err) {
         setError(err.message || "Failed to load reports from server.");
       } finally {
@@ -94,7 +100,7 @@ export default function TrackPage() {
 
     const timer = setTimeout(() => {
       loadReports();
-    }, 250);
+    }, 200);
 
     return () => clearTimeout(timer);
   }, [searchTerm, category, status, priority, ward]);
@@ -250,12 +256,13 @@ export default function TrackPage() {
                   <span>Stagnant Water Geolocation Map</span>
                 </span>
                 <span className="text-[11px] text-gray-400">
-                  Click markers to view summary
+                  Click markers to view summary &bull; Toggle hotspots overlay
                 </span>
               </div>
 
               <ReportMap
                 reports={reports}
+                hotspots={hotspots}
                 height={activeTab === "map" ? "680px" : "540px"}
               />
             </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -33,18 +33,22 @@ const STATUS_PIN_COLORS = {
 
 export default function ReportMap({
   reports = [],
+  hotspots = [],
   selectedLocation = null,
   onLocationSelect = null,
   interactivePin = false,
   height = "480px",
-  center = [16.5062, 80.6480], // Default: Vijayawada, Andhra Pradesh
+  center = [16.54658, 81.48541], // Default: Pedda Amiram / Andhra Pradesh
   zoom = 12,
   onMarkerClick = null
 }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersLayerRef = useRef(null);
+  const hotspotsLayerRef = useRef(null);
   const draggableMarkerRef = useRef(null);
+
+  const [showHotspots, setShowHotspots] = useState(hotspots.length > 0);
 
   // Initialize Map
   useEffect(() => {
@@ -66,8 +70,8 @@ export default function ReportMap({
       maxZoom: 19
     }).addTo(map);
 
-    const markersLayer = L.layerGroup().addTo(map);
-    markersLayerRef.current = markersLayer;
+    markersLayerRef.current = L.layerGroup().addTo(map);
+    hotspotsLayerRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
 
     // Handle map click in interactive mode
@@ -177,6 +181,51 @@ export default function ReportMap({
     }
   }, [reports]);
 
+  // Update Hotspots Layer on Map
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const hotspotsLayer = hotspotsLayerRef.current;
+    if (!map || !hotspotsLayer) return;
+
+    hotspotsLayer.clearLayers();
+
+    if (showHotspots && hotspots && hotspots.length > 0) {
+      hotspots.forEach((h) => {
+        if (!h.latitude || !h.longitude) return;
+
+        const color = h.risk_level === "Critical" ? "#DC2626" : (h.risk_level === "High" ? "#EA580C" : "#D97706");
+        const radius = Math.max(h.total_incidents * 80, 200);
+
+        const circle = L.circle([h.latitude, h.longitude], {
+          color: color,
+          fillColor: color,
+          fillOpacity: 0.25,
+          radius: radius,
+          weight: 2
+        });
+
+        circle.bindPopup(`
+          <div style="font-family: 'Inter', sans-serif; padding: 4px;">
+            <div style="color: ${color}; font-weight: 800; font-size: 12px; text-transform: uppercase;">
+              🔥 Hotspot: ${h.risk_level} Risk
+            </div>
+            <div style="font-weight: 700; font-size: 13px; color: #111827; margin: 4px 0;">
+              ${h.locality}
+            </div>
+            <div style="font-size: 12px; color: #4B5563;">
+              Ward: ${h.ward}
+            </div>
+            <div style="font-size: 11px; color: #374151; margin-top: 4px; font-weight: 600;">
+              Total Incidents Logged: ${h.total_incidents}
+            </div>
+          </div>
+        `);
+
+        circle.addTo(hotspotsLayer);
+      });
+    }
+  }, [hotspots, showHotspots]);
+
   return (
     <div className="relative w-full rounded-xl overflow-hidden shadow-sm border border-[#E2D9C8]">
       <div 
@@ -184,6 +233,23 @@ export default function ReportMap({
         style={{ width: "100%", height }} 
         className="z-10"
       />
+
+      {/* Hotspots Toggle Button */}
+      {hotspots && hotspots.length > 0 && (
+        <div className="absolute top-3 right-3 z-20">
+          <button
+            type="button"
+            onClick={() => setShowHotspots(!showHotspots)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold shadow-md transition flex items-center gap-1.5 ${
+              showHotspots 
+                ? "bg-red-600 text-white hover:bg-red-700" 
+                : "bg-white text-gray-700 hover:bg-gray-50 border border-gray-200"
+            }`}
+          >
+            <span>🔥 {showHotspots ? "Hide Hotspots" : "Show Hotspots"}</span>
+          </button>
+        </div>
+      )}
       
       {/* Map Legend Overlay */}
       <div className="absolute bottom-3 left-3 z-20 bg-white/95 backdrop-blur-sm border border-[#E2D9C8] rounded-lg p-2.5 shadow-md text-xs">

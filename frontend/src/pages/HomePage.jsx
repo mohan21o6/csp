@@ -69,7 +69,7 @@ export default function HomePage() {
     <div className="space-y-16 lg:space-y-24 pb-16">
       
       {/* HERO SECTION */}
-      <section className="pt-6 sm:pt-12">
+      <section className="pt-4 sm:pt-8 pb-4 sm:pb-8">
         <div className="container-custom">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             
@@ -83,13 +83,13 @@ export default function HomePage() {
               </div>
 
               {/* Headline */}
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-[#1B4332] tracking-tight leading-[1.12] font-['Poppins']">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-5xl xl:text-6xl font-extrabold text-[#1B4332] tracking-tight leading-[1.15] font-['Poppins']">
                 {t("heroTitleLine1")}<br />
                 <span className="text-[#2D6A4F]">{t("heroTitleLine2")}</span>
               </h1>
 
               {/* Subtitle */}
-              <p className="text-base sm:text-lg text-gray-700 leading-relaxed max-w-xl">
+              <p className="text-base sm:text-lg text-gray-700 leading-relaxed max-w-2xl">
                 {t("heroSubtitle")}
               </p>
 
@@ -97,7 +97,7 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <Link
                   to="/report"
-                  className="btn-primary text-base px-6 py-3.5 shadow-lg shadow-[#2D6A4F]/25"
+                  className="btn-primary text-base sm:text-lg font-bold px-7 py-3.5 shadow-xl shadow-[#2D6A4F]/30 hover:shadow-2xl transition-all"
                 >
                   <AlertTriangle className="w-5 h-5" />
                   <span>{t("btnReportIssue")}</span>
@@ -105,7 +105,7 @@ export default function HomePage() {
 
                 <Link
                   to="/track"
-                  className="btn-secondary text-base px-6 py-3.5 bg-white/60 hover:bg-white"
+                  className="btn-secondary text-base sm:text-lg font-semibold px-6 py-3.5 bg-white hover:bg-white/90 shadow-md"
                 >
                   <MapPin className="w-5 h-5 text-[#2D6A4F]" />
                   <span>{t("btnViewReports")}</span>
@@ -113,7 +113,7 @@ export default function HomePage() {
               </div>
 
               {/* Mosquito Prevention Strip */}
-              <div className="flex items-center gap-3 p-3.5 bg-white/80 rounded-xl border border-[#E2D9C8] text-xs text-gray-700 max-w-lg shadow-sm">
+              <div className="flex items-center gap-3 p-3.5 bg-white/80 rounded-xl border border-[#E2D9C8] text-xs text-gray-700 max-w-xl shadow-sm">
                 <span className="text-xl">🦟</span>
                 <div>
                   <strong className="text-[#1B4332]">{t("heroBadgeMosquito")}</strong>
@@ -126,11 +126,11 @@ export default function HomePage() {
             </div>
 
             {/* Right Hero Visual Card */}
-            <div className="lg:col-span-5 relative">
+            <div className="lg:col-span-5 relative w-full">
               <div className="relative rounded-3xl overflow-hidden border-2 border-[#E2D9C8] shadow-2xl bg-white p-2.5">
                 
                 {/* Visual Image container */}
-                <div className="relative h-88 sm:h-96 w-full rounded-2xl overflow-hidden bg-gray-100 group">
+                <div className="relative h-72 sm:h-88 lg:h-[420px] xl:h-[460px] w-full rounded-2xl overflow-hidden bg-gray-100 group">
                   <img
                     src="/images/stagnant_water_hero.jpg"
                     alt="Municipal inspection of stagnant water and drainage blockage"
@@ -419,8 +419,11 @@ export default function HomePage() {
               <span className="text-xs text-white/75">
                 Have you noticed heavy mosquito larvae swarms? Log a High-Priority report now.
               </span>
-              <Link to="/report" className="bg-[#FAF3E0] text-[#1B4332] font-bold text-xs px-5 py-2.5 rounded-lg hover:bg-white transition">
-                Report Vector Hotspot &rarr;
+              <Link
+                to="/report"
+                className="btn-cream-green text-xs px-5 py-2.5"
+              >
+                Report Vector Hotspot →
               </Link>
             </div>
 
@@ -429,8 +432,8 @@ export default function HomePage() {
       </section>
 
       {/* FAQS ACCORDION */}
-      <section className="container-custom max-w-4xl">
-        <div className="text-center mb-10">
+      <section className="container-custom">
+        <div className="text-center mb-10 max-w-3xl mx-auto">
           <h2 className="text-3xl font-extrabold text-[#1B4332] font-['Poppins']">
             {t("faqTitle")}
           </h2>
@@ -439,7 +442,7 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-3 max-w-5xl mx-auto">
           {faqs.map((faq, idx) => {
             const isOpen = openFaq === idx;
             return (

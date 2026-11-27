@@ -2,7 +2,7 @@
 ## Complete Community Stagnant Water Reporting & Municipal Management System
 > **“Clean Communities • Healthy Tomorrow”**
 
-StagniSafe is a full-stack, civic-tech web application that empowers citizens to report stagnant water, road waterlogging, blocked drainage culverts, and mosquito breeding sites. The platform connects reports directly to Ward Officers, Municipal Sanitary Inspectors, and District Collectors with automated vector-risk priority scoring, interactive geolocation mapping, and transparent public resolution timelines.
+StagniSafe is an enterprise-grade, full-stack civic technology application that empowers citizens to report stagnant water, road waterlogging, blocked drainage culverts, and mosquito breeding sites. The platform connects reports directly to Ward Officers, Municipal Sanitary Inspectors, and District Collectors with automated vector-risk priority scoring, interactive geolocation mapping, and transparent public resolution timelines.
 
 ---
 
@@ -37,8 +37,8 @@ In strict adherence to the project specification, StagniSafe utilizes the design
    - Panel 2 matching civic intake form.
    - Administrative jurisdiction hierarchy: State, District, Municipality, Ward.
    - Interactive Leaflet map picker with draggable marker, map-click geocoding, and explicit permission-based GPS detection (`LocateFixed`).
-   - Dynamic Smart Priority Engine: computes suggested priority (Low, Medium, High, Critical) based on category, depth, standing duration, and proximity to sensitive zones (schools, hospitals, public markets).
-   - Multi-image photo upload (JPG, PNG, WebP) with client-side preview and remove action.
+   - Dynamic Multi-Factor Priority Engine: computes transparent suggested priority (Low, Medium, High, Critical) based on category, depth, standing duration, population density, proximity to sensitive zones (schools, hospitals, public markets), and historical locality recurrence.
+   - Multi-image photo upload (JPG, PNG, WebP) with client-side preview, binary MIME validation, and file size limits.
    - Anonymous reporting toggle (shields reporter details from public display).
    - Citizen consent acknowledgment.
    - Confetti celebration upon submission with printable/shareable Civic Acknowledgment Receipt.
@@ -47,6 +47,7 @@ In strict adherence to the project specification, StagniSafe utilizes the design
    - Panel 3 matching two-part desktop split view (interactive map + scrollable report cards).
    - Custom colored Leaflet SVG map pins denoting status (Amber for Pending, Blue for Verified, Indigo for In Progress, Forest Green for Resolved).
    - Interactive pin popups with issue category, locality, priority badge, and direct timeline link.
+   - Map-based Hotspot density radius overlay with one-click toggle.
    - Multi-criteria filter bar: Search keyword, Category, Status, Ward, and Priority.
    - Responsive view switcher: *Split View*, *Map Only*, or *List Only*.
 
@@ -62,12 +63,15 @@ In strict adherence to the project specification, StagniSafe utilizes the design
      - **Resolve:** Record corrective action notes and upload before/after proof photos.
      - **Escalate:** Forward high-risk overdue issues to Municipal Commissioner or District Collector.
      - **Duplicate:** Merge reports with reference to parent report ID.
+     - **Reopen:** Reopen resolved complaints with mandatory justification notes.
+   - **Departments & Officers Management Tab:** View municipal wings, add new departments, toggle active status, and view field inspectors.
    - One-click CSV Export for municipal records.
    - Government & Gateway Integrations tab with delivery logs.
 
 5. **Page E — Report Details & Chronological Timeline (`/report/:id`)**
    - Detailed public timeline tracking every event from submission to resolution.
    - Before & after resolution proof comparison.
+   - Citizen self-service complaint reopening if water accumulation recurs post-resolution.
    - Mini Leaflet map pin with coordinates.
    - Internal staff confidential notes visible only to logged-in officers.
 
@@ -78,7 +82,7 @@ In strict adherence to the project specification, StagniSafe utilizes the design
 
 7. **Multilingual Architecture (`/i18n`)**
    - Full native translations for **English (`en`)**, **Telugu (`te` - తెలుగు)**, and **Hindi (`hi` - हिंदी)**.
-   - Extensible dictionary structure for additional languages (Tamil, Kannada, Marathi, etc.).
+   - Extensible dictionary structure for additional languages.
    - Header language selector updates the entire UI without resetting form inputs.
 
 ---
@@ -88,7 +92,7 @@ In strict adherence to the project specification, StagniSafe utilizes the design
 | Service | Local URL | Description |
 | :--- | :--- | :--- |
 | **Frontend Web App** | `http://localhost:5173` | React + Vite civic reporting interface |
-| **Backend Health Check** | `http://localhost:8000/api/health` | FastAPI health status endpoint |
+| **Backend Health Check** | `http://localhost:8000/api/health` | FastAPI health status & DB latency probe |
 | **API Interactive Docs** | `http://localhost:8000/docs` | Swagger UI with OpenAPI specification |
 | **Alternative API Docs** | `http://localhost:8000/redoc` | ReDoc API documentation |
 
@@ -100,11 +104,11 @@ All demo accounts use the standard password: `Password123!`
 
 | Role | Email / Login | Ward / Jurisdiction | Responsibilities |
 | :--- | :--- | :--- | :--- |
-| **Citizen** | `citizen@stagnisafe.org` | Citizen User | Submits reports, tracks personal issues |
-| **Ward Officer** | `ward.officer@stagnisafe.org` | Ward 12 (Banjara Hills) | Verifies on-site, dispatches teams, uploads proof |
-| **Municipal Admin** | `municipal.admin@stagnisafe.org` | GHMC Sanitation Wing | Oversees all wards, department routing, SLA monitoring |
-| **District Collector** | `collector@stagnisafe.org` | Hyderabad District | High-level hotspot oversight, rapid escalation review |
-| **System Admin** | `admin@stagnisafe.org` | Platform Admin | System audits, integration adapters, user management |
+| **Citizen** | `citizen@stagnisafe.org` | Citizen User | Submits reports, tracks personal issues, reopens if recurring |
+| **Ward Officer** | `ward.officer@stagnisafe.org` | Pedda Amiram Ward (West Godavari) | Verifies on-site, dispatches teams, uploads proof |
+| **Municipal Admin** | `municipal.admin@stagnisafe.org` | Vijayawada Municipal Corporation | Oversees all wards, department routing, SLA monitoring |
+| **District Collector** | `collector@stagnisafe.org` | Krishna District | High-level hotspot oversight, rapid escalation review |
+| **System Admin** | `admin@stagnisafe.org` | Platform Admin | System audits, integration adapters, department CRUD |
 
 *Note: You can also use the one-click "Quick Role Switcher" in the Login dialog to switch between these roles instantly without retyping credentials.*
 
@@ -114,11 +118,11 @@ All demo accounts use the standard password: `Password123!`
 
 ### Prerequisites
 * **Node.js** v18+ and **npm**
-* **Python** 3.11+ (Python 3.12, 3.13, or 3.14)
+* **Python** 3.12+
 
 ### 1. Backend Setup & Run
 
-Open a terminal in the project root (`c:\Users\MERENA ALUGU\Desktop\ROHAN\csi`):
+Open a terminal in the project root:
 
 ```powershell
 # 1. Activate the Python virtual environment
@@ -147,54 +151,38 @@ Open your browser and navigate to `http://localhost:5173`.
 
 ---
 
+## 🐳 Production Deployment with Docker Compose & PostgreSQL
+
+StagniSafe is fully containerized and production-ready with PostgreSQL support:
+
+```bash
+# Start PostgreSQL, Backend, and Frontend containers
+docker compose up -d --build
+
+# View container logs
+docker compose logs -f
+
+# Verify backend health check
+curl http://localhost:8000/api/health
+```
+
+The stack runs:
+* **PostgreSQL 16**: Port 5432 with health checks and persistent volume `postgres-data`.
+* **Backend**: FastAPI on port 8000 with auto-reconnect, static file mounting for photographic evidence, and production JWT secret validation.
+* **Frontend**: Optimized Vite production build served through Nginx (port 5173) with SPA client routing (`try_files $uri $uri/ /index.html`).
+
+---
+
 ## 🧪 Running Automated Tests
 
-### Backend Test Suite (Pytest)
-Tests cover health check, authentication, registration, citizen report submission, validation, admin status transitions, priority scoring, audit logging, and statistics:
-
+### Backend Tests (Pytest)
 ```powershell
-cd backend
-..\.venv\Scripts\pytest.exe tests -v
+.\.venv\Scripts\python.exe -m pytest backend\tests -v
 ```
-*(Result: 10/10 tests passing)*
+*(Executes 15 test suites validating Authentication, RBAC permissions, GPS boundary validation, secure file uploads, priority calculation engine, complaint lifecycle with reopen, department management, and CSV exports).*
 
-### Frontend Test Suite (Vitest)
-Tests verify multilingual dictionary completeness across English, Telugu, and Hindi, as well as color tokens and core components:
-
+### Frontend Tests (Vitest)
 ```powershell
-cd frontend
-npm test
+npm --prefix frontend test
 ```
-*(Result: 3/3 tests passing)*
-
----
-
-## 🌐 Adding New Languages
-
-To add support for a new language (e.g., Tamil `ta` or Kannada `kn`):
-1. Create a new dictionary file in `frontend/src/i18n/translations/ta.js`.
-2. Translate the keys using the structure established in `en.js`.
-3. Import the file in `frontend/src/i18n/LanguageContext.jsx` and register the language in `SUPPORTED_LANGUAGES`.
-
----
-
-## 🏛️ Government Portal & Gateway Connectivity
-
-StagniSafe is built with an abstraction layer for municipal integration:
-* **PGRS API (Telangana/NIC):** Configured adapter in `backend/app/api/integrations.py`.
-* **SMS Gateway (CDAC/NIC):** Built-in logging with simulated webhook delivery.
-* **Fallback Behavior:** If no external government API credentials are provided, StagniSafe functions autonomously using its internal database, role assignments, audit logs, and in-app notification center.
-
----
-
-## 🐳 Docker Deployment
-
-To launch both frontend and backend in isolated containers:
-
-```powershell
-docker compose up --build
-```
-This serves the frontend at `http://localhost:5173` and backend at `http://localhost:8000`.
-
----
-*StagniSafe — Clean Communities • Healthy Tomorrow*
+*(Executes Vitest verifying design tokens, multilingual translations integrity, StatusBadge & PriorityBadge UI rendering, and API interface contracts).*

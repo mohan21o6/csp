@@ -200,25 +200,41 @@ async def resolve_report(
     report.resolution_notes = resolution_notes
     report.updated_at = datetime.now(timezone.utc)
 
-    # If proof photo provided
+    # If proof photo provided with secure validation
     if proof_photo and proof_photo.filename:
-        os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-        ext = proof_photo.filename.split(".")[-1].lower()
-        if ext in settings.ALLOWED_EXTENSIONS:
-            safe_name = f"resolved_{uuid.uuid4().hex}.{ext}"
-            file_dest = os.path.join(settings.UPLOAD_DIR, safe_name)
-            content = await proof_photo.read()
-            with open(file_dest, "wb") as f:
-                f.write(content)
-
-            img = ReportImage(
-                report_id=report.id,
-                file_path=file_dest,
-                filename=proof_photo.filename,
-                file_type=proof_photo.content_type,
-                image_category="resolution_proof"
+        ext = proof_photo.filename.rsplit(".", 1)[-1].lower() if "." in proof_photo.filename else ""
+        if ext not in settings.ALLOWED_EXTENSIONS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported file extension '{ext}'. Allowed extensions: {', '.join(settings.ALLOWED_EXTENSIONS)}"
             )
-            db.add(img)
+        if proof_photo.content_type and proof_photo.content_type.lower() not in settings.ALLOWED_MIME_TYPES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unsupported content type '{proof_photo.content_type}'. Must be image (JPEG, PNG, WebP)."
+            )
+
+        content = await proof_photo.read()
+        if len(content) > settings.MAX_UPLOAD_SIZE_BYTES:
+            raise HTTPException(
+                status_code=413,
+                detail=f"Resolution proof photo ({round(len(content)/(1024*1024), 1)}MB) exceeds maximum limit of {settings.MAX_UPLOAD_SIZE_MB}MB."
+            )
+
+        os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+        safe_name = f"resolved_{uuid.uuid4().hex}.{ext}"
+        file_dest = os.path.join(settings.UPLOAD_DIR, safe_name)
+        with open(file_dest, "wb") as f:
+            f.write(content)
+
+        img = ReportImage(
+            report_id=report.id,
+            file_path=file_dest,
+            filename=os.path.basename(proof_photo.filename),
+            file_type=proof_photo.content_type,
+            image_category="resolution_proof"
+        )
+        db.add(img)
 
     msg = public_message or f"Issue resolved: {resolution_notes}"
     timeline = ReportTimeline(
@@ -364,7 +380,7 @@ def reopen_report(
         action="REPORT_REOPENED",
         entity_type="report",
         entity_id=report.report_id,
-        details=f"Reopened: {reason}"
+        details=f"Reopened by staff: {reason}"
     )
     db.add(audit)
     db.commit()

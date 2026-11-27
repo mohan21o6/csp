@@ -23,24 +23,24 @@ export default function App() {
     <LanguageProvider>
       <AuthProvider>
         <BrowserRouter>
-          <div className="flex flex-col min-h-screen bg-[#FAF3E0] text-[#1F2937]">
+          <div className="flex flex-col min-h-screen w-full overflow-x-hidden bg-[#FAF3E0] text-[#1F2937]">
             {/* Top Navigation */}
             <Navbar onOpenAuthModal={() => setAuthModalOpen(true)} />
 
             {/* Main Page Body */}
-            <main className="flex-1">
+            <main className="flex-1 w-full overflow-x-hidden">
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/report" element={<ReportPage />} />
                 <Route path="/track" element={<TrackPage />} />
                 <Route path="/report/:id" element={<ReportDetailPage />} />
-                <Route 
-                  path="/dashboard" 
-                  element={<AdminDashboardPage onOpenAuthModal={() => setAuthModalOpen(true)} />} 
+                <Route
+                  path="/dashboard"
+                  element={<AdminDashboardPage onOpenAuthModal={() => setAuthModalOpen(true)} />}
                 />
-                <Route 
-                  path="/my-reports" 
-                  element={<MyReportsPage onOpenAuthModal={() => setAuthModalOpen(true)} />} 
+                <Route
+                  path="/my-reports"
+                  element={<MyReportsPage onOpenAuthModal={() => setAuthModalOpen(true)} />}
                 />
                 <Route path="/prevention" element={<PreventionPage />} />
                 <Route path="/about" element={<AboutPage />} />
