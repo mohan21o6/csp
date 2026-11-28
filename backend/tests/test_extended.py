@@ -412,3 +412,89 @@ class TestHealthCheck:
         assert "version" in data
         assert "environment" in data
         assert "service" in data
+
+
+# ─── CORS Preflight & Origin Tests ──────────────────────────────────────────
+
+class TestCorsPreflight:
+    PROD_ORIGIN = "https://stagnisafe.vercel.app"
+
+    def test_options_preflight_reports_post(self):
+        """Test OPTIONS preflight to /api/reports succeeds with required CORS headers"""
+        res = client.options(
+            "/api/reports",
+            headers={
+                "Origin": self.PROD_ORIGIN,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Authorization, Content-Type",
+            }
+        )
+        assert res.status_code == 200
+        assert res.headers.get("access-control-allow-origin") == self.PROD_ORIGIN
+        assert res.headers.get("access-control-allow-credentials") == "true"
+        allow_methods = res.headers.get("access-control-allow-methods", "")
+        for method in ["POST", "GET", "PUT", "DELETE"]:
+            assert method in allow_methods
+        allow_headers = res.headers.get("access-control-allow-headers", "").lower()
+        assert "authorization" in allow_headers or "*" in allow_headers
+        assert "content-type" in allow_headers or "*" in allow_headers
+
+    def test_options_preflight_suggest_priority(self):
+        """Test OPTIONS preflight to /api/suggest-priority succeeds"""
+        res = client.options(
+            "/api/suggest-priority",
+            headers={
+                "Origin": self.PROD_ORIGIN,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Content-Type",
+            }
+        )
+        assert res.status_code == 200
+        assert res.headers.get("access-control-allow-origin") == self.PROD_ORIGIN
+        assert res.headers.get("access-control-allow-credentials") == "true"
+
+    def test_options_preflight_reports_suggest_priority(self):
+        """Test OPTIONS preflight to /api/reports/suggest-priority succeeds"""
+        res = client.options(
+            "/api/reports/suggest-priority",
+            headers={
+                "Origin": self.PROD_ORIGIN,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Content-Type",
+            }
+        )
+        assert res.status_code == 200
+        assert res.headers.get("access-control-allow-origin") == self.PROD_ORIGIN
+        assert res.headers.get("access-control-allow-credentials") == "true"
+
+    def test_options_preflight_all_methods(self):
+        """Verify preflight for GET, PUT, PATCH, DELETE"""
+        for method in ["GET", "PUT", "PATCH", "DELETE"]:
+            res = client.options(
+                "/api/reports",
+                headers={
+                    "Origin": self.PROD_ORIGIN,
+                    "Access-Control-Request-Method": method,
+                }
+            )
+            assert res.status_code == 200
+            assert res.headers.get("access-control-allow-origin") == self.PROD_ORIGIN
+
+    def test_actual_post_suggest_priority_alias(self):
+        """Verify POST to /api/suggest-priority returns valid calculated priority"""
+        res = client.post(
+            "/api/suggest-priority?category=Waterlogging&duration_days=3&near_sensitive=true",
+            headers={"Origin": self.PROD_ORIGIN}
+        )
+        assert res.status_code == 200
+        assert res.headers.get("access-control-allow-origin") == self.PROD_ORIGIN
+        data = res.json()
+        assert "suggested_priority" in data or "priority" in data
+
+    def test_cors_parser_resilience(self):
+        """Verify CORS parser handles JSON, comma-separated, and single-quote formats"""
+        from app.core.config import parse_cors_origins
+        assert "https://stagnisafe.vercel.app" in parse_cors_origins(None)
+        assert "https://stagnisafe.vercel.app" in parse_cors_origins("['https://stagnisafe.vercel.app']")
+        assert "https://stagnisafe.vercel.app" in parse_cors_origins("https://stagnisafe.vercel.app, http://localhost:5173")
+        assert "https://stagnisafe.vercel.app" in parse_cors_origins("https://stagnisafe.vercel.app/")

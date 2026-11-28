@@ -33,15 +33,16 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS Middleware with configured origins and Vercel preview domain regex
+# CORS Middleware: registered before any application routers can respond
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
     allow_origin_regex=r"^https://.*\.vercel\.app$",
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"],
     allow_headers=["*"],
     expose_headers=["*"],
+    max_age=86400,
 )
 
 # Mount uploads directory for static file access
@@ -56,6 +57,15 @@ app.include_router(stats.router, prefix=settings.API_V1_STR)
 app.include_router(departments.router, prefix=settings.API_V1_STR)
 app.include_router(notifications.router, prefix=settings.API_V1_STR)
 app.include_router(integrations.router, prefix=settings.API_V1_STR)
+
+# Direct alias for /api/suggest-priority (ensures both /api/reports/suggest-priority and /api/suggest-priority work)
+app.add_api_route(
+    "/api/suggest-priority",
+    reports.suggest_priority_endpoint,
+    methods=["POST"],
+    tags=["Reports"],
+    summary="Suggest Priority Endpoint (Direct Alias)"
+)
 
 @app.get("/api/health")
 @app.get("/health")

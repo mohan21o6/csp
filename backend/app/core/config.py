@@ -1,13 +1,69 @@
 import os
 import json
+import re
 import logging
-from typing import List
+from typing import List, Optional
 from dotenv import load_dotenv
 
 # Load environment variables from .env file if available
 load_dotenv()
 
 logger = logging.getLogger("stagnisafe.config")
+
+def parse_cors_origins(raw: Optional[str]) -> List[str]:
+    """
+    Parses CORS_ORIGINS from environment variable in any format:
+    - JSON array: '["https://stagnisafe.vercel.app", "http://localhost:5173"]'
+    - Python list string: "['https://stagnisafe.vercel.app', 'http://localhost:5173']"
+    - Comma-separated: "https://stagnisafe.vercel.app, http://localhost:5173"
+    - Semicolon or newline separated
+    - Raw strings with/without trailing slashes or quotes
+    Always guarantees baseline production (https://stagnisafe.vercel.app) and local development origins.
+    """
+    baseline = [
+        "https://stagnisafe.vercel.app",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
+    origins_set = {b.rstrip("/") for b in baseline}
+
+    if not raw or not str(raw).strip():
+        return sorted(list(origins_set))
+
+    raw_str = str(raw).strip()
+    extracted = []
+
+    # 1. Try standard JSON parsing
+    try:
+        val = json.loads(raw_str)
+        if isinstance(val, list):
+            extracted = [str(x) for x in val]
+        elif isinstance(val, str):
+            extracted = [val]
+    except Exception:
+        pass
+
+    # 2. Fall back to delimiter-based splitting if JSON didn't yield items
+    if not extracted:
+        clean = raw_str.strip("[](){}'\" ")
+        parts = re.split(r"[,;\n\r]+", clean)
+        for p in parts:
+            p_clean = p.strip().strip("'\" ")
+            if p_clean:
+                extracted.append(p_clean)
+
+    # 3. Clean each origin, normalize scheme, and strip trailing slashes
+    for item in extracted:
+        orig = item.strip().strip("'\" ").rstrip("/")
+        if not orig:
+            continue
+        if not (orig.startswith("http://") or orig.startswith("https://")):
+            orig = f"https://{orig}"
+        origins_set.add(orig)
+
+    return sorted(list(origins_set))
 
 class Settings:
     PROJECT_NAME: str = "StagniSafe"
@@ -28,27 +84,7 @@ class Settings:
     DATABASE_URL: str = raw_db_url
 
     # CORS: Explicitly allow production Vercel frontend, preview domains, and local development
-    DEFAULT_CORS_ORIGINS: List[str] = [
-        "https://stagnisafe.vercel.app",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000"
-    ]
-    raw_cors = os.getenv("CORS_ORIGINS")
-    if raw_cors:
-        try:
-            parsed = json.loads(raw_cors)
-        except Exception:
-            parsed = [orig.strip() for orig in raw_cors.split(",") if orig.strip()]
-        # Strip trailing slashes to ensure strict matching with HTTP Origin headers
-        cleaned = [o.rstrip("/") for o in parsed if o.rstrip("/")]
-        # Ensure production Vercel URL is always allowed even if custom CORS_ORIGINS is provided
-        if "https://stagnisafe.vercel.app" not in cleaned:
-            cleaned.append("https://stagnisafe.vercel.app")
-        CORS_ORIGINS: List[str] = cleaned
-    else:
-        CORS_ORIGINS: List[str] = DEFAULT_CORS_ORIGINS
+    CORS_ORIGINS: List[str] = parse_cors_origins(os.getenv("CORS_ORIGINS"))
 
     # Uploads
     UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "uploads")))
