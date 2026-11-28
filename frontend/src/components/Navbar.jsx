@@ -275,9 +275,19 @@ export default function Navbar({ onOpenAuthModal }) {
               </button>
             )}
 
+            {/* Hamburger Menu Toggle (Tablet: visible when desktop nav collapses at < 1024px) */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 text-gray-700 hover:text-[#2D6A4F] hover:bg-[#FAF3E0] rounded-lg transition-colors lg:hidden focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/20"
+              aria-label="Toggle Navigation Menu"
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6 text-[#1B4332]" /> : <Menu className="w-6 h-6 text-[#1B4332]" />}
+            </button>
+
           </div>
 
-          {/* Mobile Hamburger Button */}
+          {/* Mobile Hamburger Button (< 640px) */}
           <div className="flex items-center gap-2 sm:hidden">
             <button
               onClick={() => setLangMenuOpen(!langMenuOpen)}
@@ -287,18 +297,19 @@ export default function Navbar({ onOpenAuthModal }) {
             </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 text-gray-700 hover:text-[#2D6A4F]"
+              className="p-2 text-gray-700 hover:text-[#2D6A4F] hover:bg-[#FAF3E0] rounded-lg transition-colors"
               aria-label="Toggle Navigation Menu"
+              aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+              {mobileMenuOpen ? <X className="w-6 h-6 text-[#1B4332]" /> : <Menu className="w-6 h-6 text-[#1B4332]" />}
             </button>
           </div>
 
         </div>
 
-        {/* Mobile Navigation Drawer */}
+        {/* Responsive Navigation Drawer (visible when menu opened at < 1024px) */}
         {mobileMenuOpen && (
-          <div className="sm:hidden border-t border-[#E2D9C8] py-4 space-y-2 animate-fade-in">
+          <div className="lg:hidden border-t border-[#E2D9C8] py-4 space-y-2 animate-fade-in">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
@@ -338,15 +349,18 @@ export default function Navbar({ onOpenAuthModal }) {
                   </button>
                 </div>
               ) : (
-                <button
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenAuthModal();
-                  }}
-                  className="btn-primary w-full py-2.5 text-center"
-                >
-                  {t("navLogin")}
-                </button>
+                <div className="sm:hidden">
+                  <button
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenAuthModal();
+                    }}
+                    className="btn-primary w-full py-2.5 text-center flex items-center justify-center gap-2"
+                  >
+                    <User className="w-4 h-4" />
+                    <span>{t("navLogin")}</span>
+                  </button>
+                </div>
               )}
             </div>
           </div>
